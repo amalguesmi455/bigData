@@ -1,0 +1,6 @@
+Bizerte	17.0
+Gabes	4.0
+Nabeul	7.0
+Sfax	20.0
+Sousse	15.0
+Tunis	20.0

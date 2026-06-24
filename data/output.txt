@@ -1,0 +1,4 @@
+Bizerte	1310.0
+Sfax	2567.0
+Sousse	480.0
+Tunis	6140.0

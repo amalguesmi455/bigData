@@ -1,0 +1,6 @@
+Bizerte	1580.0
+Gabes	2780.0
+Nabeul	1400.0
+Sfax	3467.0
+Sousse	2530.0
+Tunis	6546.0

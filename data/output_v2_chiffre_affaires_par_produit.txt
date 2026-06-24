@@ -1,0 +1,7 @@
+Casque	1370.0
+Clavier	881.0
+Ecran	3580.0
+Imprimante	1040.0
+Ordinateur	8230.0
+Souris	862.0
+Tablette	2340.0

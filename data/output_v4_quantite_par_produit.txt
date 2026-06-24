@@ -1,0 +1,7 @@
+Casque	19.0
+Clavier	16.0
+Ecran	8.0
+Imprimante	2.0
+Ordinateur	4.0
+Souris	31.0
+Tablette	3.0
