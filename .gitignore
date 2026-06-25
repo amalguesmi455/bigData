@@ -5,3 +5,5 @@ target/
 streaming/input/*.csv
 streaming/checkpoint/*
 !streaming/checkpoint/.gitkeep
+streaming/output/*
+!streaming/output/.gitkeep

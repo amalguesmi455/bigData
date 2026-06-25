@@ -16,6 +16,7 @@ public class SalesStreamingByCity {
     public static void main(String[] args) throws Exception {
         String inputPath = args.length >= 1 ? args[0] : "/project/streaming/input";
         String checkpointPath = args.length >= 2 ? args[1] : "/project/streaming/checkpoint/sales-by-city";
+        String outputPath = args.length >= 3 ? args[2] : "/project/streaming/output/sales-by-city";
 
         SparkSession spark = SparkSession.builder()
                 .appName("Sales Streaming By City")
@@ -47,9 +48,17 @@ public class SalesStreamingByCity {
 
         StreamingQuery query = totalsByCity.writeStream()
                 .outputMode("complete")
-                .format("console")
-                .option("truncate", "false")
-                .option("numRows", "50")
+                .foreachBatch((batch, batchId) -> {
+                    System.out.println("===== Batch " + batchId + " : chiffre d'affaires par ville =====");
+                    batch.show(50, false);
+
+                    batch.coalesce(1)
+                            .write()
+                            .mode("overwrite")
+                            .option("header", "true")
+                            .option("sep", ";")
+                            .csv(outputPath);
+                })
                 .option("checkpointLocation", checkpointPath)
                 .trigger(Trigger.ProcessingTime("5 seconds"))
                 .start();

@@ -407,6 +407,7 @@ streaming/
   input/       # dossier surveille par Spark
   samples/     # fichiers CSV d'exemple a injecter
   checkpoint/  # etat technique du stream
+  output/      # resultats sauvegardes par Spark
 ```
 
 Les fichiers d'exemple sont :
@@ -451,10 +452,14 @@ target/sales-batch-mapreduce.jar
 Dans un premier terminal PowerShell :
 
 ```powershell
-docker exec -it spark-master /opt/spark/bin/spark-submit --class ma.bigdata.sales.streaming.SalesStreamingByCity --master spark://spark-master:7077 /project/target/sales-batch-mapreduce.jar /project/streaming/input /project/streaming/checkpoint/sales-by-city
+docker exec -it spark-master /opt/spark/bin/spark-submit --class ma.bigdata.sales.streaming.SalesStreamingByCity --master spark://spark-master:7077 /project/target/sales-batch-mapreduce.jar /project/streaming/input /project/streaming/checkpoint/sales-by-city /project/streaming/output/sales-by-city
 ```
 
-Le programme reste actif et affiche un tableau a chaque micro-batch.
+Le programme reste actif. A chaque micro-batch, il affiche le tableau dans le terminal et sauvegarde le dernier resultat complet dans :
+
+```text
+streaming/output/sales-by-city/
+```
 
 ### Injecter des fichiers CSV
 
@@ -487,6 +492,27 @@ Spark recalcule automatiquement le resultat global.
 +-------+-----------------------+---------------+
 ```
 
+### Lire le resultat sauvegarde
+
+Le resultat Spark est sauvegarde en CSV dans `streaming/output/sales-by-city`.
+
+Depuis PowerShell :
+
+```powershell
+Get-ChildItem .\streaming\output\sales-by-city
+Get-Content .\streaming\output\sales-by-city\part-*.csv
+```
+
+Le fichier contient une ligne d'entete puis les resultats :
+
+```text
+ville;chiffre_affaires_total;quantite_totale
+Bizerte;375.0;5
+Sfax;910.0;5
+Sousse;165.0;3
+Tunis;3000.0;3
+```
+
 ### Relancer le streaming depuis zero
 
 Spark garde un checkpoint. Pour refaire le test depuis le debut, arreter le programme avec `Ctrl+C`, puis vider les dossiers techniques :
@@ -494,6 +520,7 @@ Spark garde un checkpoint. Pour refaire le test depuis le debut, arreter le prog
 ```powershell
 Remove-Item .\streaming\input\*.csv -Force
 Remove-Item .\streaming\checkpoint\sales-by-city -Recurse -Force
+Remove-Item .\streaming\output\sales-by-city -Recurse -Force
 ```
 
 Relancer ensuite `spark-submit` et recopier les fichiers d'exemple.
