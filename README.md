@@ -376,3 +376,124 @@ hdfs dfs -rm -r -f /user/root/output-ca-ville-produit
 hadoop jar /project/target/sales-batch-mapreduce.jar ma.bigdata.sales.SalesTotalByCity /user/root/input /user/root/output-ca-ville-produit ville-produit ca
 hdfs dfs -get -f /user/root/output-ca-ville-produit/part-r-00000 /project/data/output_v5_chiffre_affaires_par_ville_et_produit.txt
 ```
+
+## Partie 2 - Streaming avec Spark Structured Streaming
+
+Cette deuxieme partie garde la meme logique metier que la partie batch :
+
+- fichier de ventes au format CSV separe par `;`
+- colonnes : `date`, `ville`, `produit`, `quantite`, `prix_unitaire`
+- calcul du chiffre d'affaires : `quantite * prix_unitaire`
+- aggregation par ville
+
+La difference est que Spark lit un dossier en continu. Chaque nouveau fichier CSV depose dans `streaming/input` est traite comme un nouveau micro-batch.
+
+### Architecture Spark ajoutee
+
+Le fichier `docker-compose.yml` contient maintenant :
+
+- `spark-master` : master Spark
+- `spark-worker1` : worker Spark
+- `spark-worker2` : worker Spark
+
+Interface Web :
+
+- Spark Master : http://localhost:8080
+
+### Structure streaming
+
+```text
+streaming/
+  input/       # dossier surveille par Spark
+  samples/     # fichiers CSV d'exemple a injecter
+  checkpoint/  # etat technique du stream
+```
+
+Les fichiers d'exemple sont :
+
+```text
+streaming/samples/ventes_batch_1.csv
+streaming/samples/ventes_batch_2.csv
+```
+
+### Demarrer Hadoop et Spark
+
+Depuis le dossier du projet :
+
+```powershell
+docker compose up -d
+docker ps
+```
+
+Verifier Spark :
+
+```powershell
+docker exec spark-master /opt/spark/bin/spark-submit --version
+```
+
+### Compiler le projet
+
+```powershell
+mvn clean package
+```
+
+Le meme JAR contient maintenant :
+
+- le traitement batch Hadoop MapReduce
+- le traitement streaming Spark
+
+```text
+target/sales-batch-mapreduce.jar
+```
+
+### Lancer le streaming Spark
+
+Dans un premier terminal PowerShell :
+
+```powershell
+docker exec -it spark-master /opt/spark/bin/spark-submit --class ma.bigdata.sales.streaming.SalesStreamingByCity --master spark://spark-master:7077 /project/target/sales-batch-mapreduce.jar /project/streaming/input /project/streaming/checkpoint/sales-by-city
+```
+
+Le programme reste actif et affiche un tableau a chaque micro-batch.
+
+### Injecter des fichiers CSV
+
+Dans un deuxieme terminal PowerShell, copier un premier fichier dans le dossier surveille :
+
+```powershell
+Copy-Item .\streaming\samples\ventes_batch_1.csv .\streaming\input\
+```
+
+Attendre quelques secondes. Spark affiche les totaux par ville.
+
+Ajouter ensuite un deuxieme micro-batch :
+
+```powershell
+Copy-Item .\streaming\samples\ventes_batch_2.csv .\streaming\input\
+```
+
+Spark recalcule automatiquement le resultat global.
+
+### Resultat attendu apres les deux batchs
+
+```text
++-------+-----------------------+---------------+
+|ville  |chiffre_affaires_total |quantite_totale|
++-------+-----------------------+---------------+
+|Bizerte|375.0                  |5              |
+|Sfax   |910.0                  |5              |
+|Sousse |165.0                  |3              |
+|Tunis  |3000.0                 |3              |
++-------+-----------------------+---------------+
+```
+
+### Relancer le streaming depuis zero
+
+Spark garde un checkpoint. Pour refaire le test depuis le debut, arreter le programme avec `Ctrl+C`, puis vider les dossiers techniques :
+
+```powershell
+Remove-Item .\streaming\input\*.csv -Force
+Remove-Item .\streaming\checkpoint\sales-by-city -Recurse -Force
+```
+
+Relancer ensuite `spark-submit` et recopier les fichiers d'exemple.

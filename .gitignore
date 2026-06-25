@@ -2,3 +2,6 @@ target/
 .idea/
 *.iml
 *.log
+streaming/input/*.csv
+streaming/checkpoint/*
+!streaming/checkpoint/.gitkeep

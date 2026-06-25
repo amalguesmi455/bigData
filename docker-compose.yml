@@ -86,6 +86,49 @@ services:
     env_file:
       - ./hadoop.env
 
+  spark-master:
+    image: spark:3.5.1
+    container_name: spark-master
+    hostname: spark-master
+    restart: unless-stopped
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    ports:
+      - "7077:7077"
+      - "8080:8080"
+    volumes:
+      - ./target:/project/target
+      - ./streaming:/project/streaming
+
+  spark-worker1:
+    image: spark:3.5.1
+    container_name: spark-worker1
+    hostname: spark-worker1
+    restart: unless-stopped
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    depends_on:
+      - spark-master
+    volumes:
+      - ./target:/project/target
+      - ./streaming:/project/streaming
+    environment:
+      - SPARK_WORKER_CORES=1
+      - SPARK_WORKER_MEMORY=1g
+
+  spark-worker2:
+    image: spark:3.5.1
+    container_name: spark-worker2
+    hostname: spark-worker2
+    restart: unless-stopped
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    depends_on:
+      - spark-master
+    volumes:
+      - ./target:/project/target
+      - ./streaming:/project/streaming
+    environment:
+      - SPARK_WORKER_CORES=1
+      - SPARK_WORKER_MEMORY=1g
+
 volumes:
   hadoop_namenode:
   hadoop_datanode1:
