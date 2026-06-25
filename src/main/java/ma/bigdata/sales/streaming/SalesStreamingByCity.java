@@ -20,6 +20,7 @@ public class SalesStreamingByCity {
 
         SparkSession spark = SparkSession.builder()
                 .appName("Sales Streaming By City")
+                .config("spark.sql.shuffle.partitions", "2")
                 .getOrCreate();
 
         spark.sparkContext().setLogLevel("WARN");
@@ -43,16 +44,16 @@ public class SalesStreamingByCity {
                 .agg(
                         round(sum("chiffre_affaires"), 2).alias("chiffre_affaires_total"),
                         sum("quantite").alias("quantite_totale")
-                )
-                .orderBy(col("ville"));
+                );
 
         StreamingQuery query = totalsByCity.writeStream()
                 .outputMode("complete")
                 .foreachBatch((batch, batchId) -> {
                     System.out.println("===== Batch " + batchId + " : chiffre d'affaires par ville =====");
-                    batch.show(50, false);
+                    Dataset<Row> orderedBatch = batch.orderBy(col("ville"));
+                    orderedBatch.show(50, false);
 
-                    batch.coalesce(1)
+                    orderedBatch.coalesce(1)
                             .write()
                             .mode("overwrite")
                             .option("header", "true")
@@ -60,7 +61,7 @@ public class SalesStreamingByCity {
                             .csv(outputPath);
                 })
                 .option("checkpointLocation", checkpointPath)
-                .trigger(Trigger.ProcessingTime("5 seconds"))
+                .trigger(Trigger.ProcessingTime("2 seconds"))
                 .start();
 
         query.awaitTermination();
