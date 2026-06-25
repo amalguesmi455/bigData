@@ -236,6 +236,8 @@ Copy-Item .\streaming\samples\ventes_batch_2.csv .\streaming\input\
 
 Spark affiche le resultat dans le premier terminal et l'enregistre dans `streaming/output/sales-by-city/`.
 
+Le job traite les nouveaux fichiers avec un intervalle de 10 secondes, ce qui evite les warnings de retard sur Docker Desktop.
+
 ### Lire le resultat Spark sauvegarde
 
 Dans PowerShell :
@@ -254,6 +256,71 @@ Sfax;910.0;5
 Sousse;165.0;3
 Tunis;3000.0;3
 ```
+
+Le job Spark sauvegarde aussi des sorties texte comme MapReduce dans `data/` :
+
+```powershell
+Get-Content .\data\output_spark_chiffre_affaires_par_ville.txt
+Get-Content .\data\output_spark_quantite_par_ville.txt
+```
+
+Si Docker refuse l'ecriture dans `data/`, Spark utilise automatiquement ce dossier de secours :
+
+```powershell
+Get-Content .\streaming\output\sales-by-city-mapreduce-style\output_spark_chiffre_affaires_par_ville.txt
+Get-Content .\streaming\output\sales-by-city-mapreduce-style\output_spark_quantite_par_ville.txt
+```
+
+Exemple :
+
+```text
+Bizerte	375.0
+Sfax	910.0
+Sousse	165.0
+Tunis	3000.0
+```
+
+### Interface web du dashboard
+
+Compiler le projet si ce n'est pas deja fait :
+
+```powershell
+mvn clean package
+```
+
+Lancer le tableau de bord dans un autre terminal PowerShell :
+
+```powershell
+java -cp .\target\classes ma.bigdata.sales.dashboard.SalesDashboardServer
+```
+
+Ouvrir ensuite :
+
+```text
+http://localhost:9090
+```
+
+Si le port `9090` est deja utilise, le serveur choisit automatiquement le port suivant disponible et affiche l'adresse exacte dans le terminal.
+
+Le dashboard affiche :
+
+- l'etat des conteneurs Hadoop, YARN et Spark avec `docker ps`
+- les resultats MapReduce sauvegardes dans `data/output_v*.txt`
+- le dernier resultat Spark Streaming sauvegarde dans `streaming/output/sales-by-city/`
+
+Pour lancer sur un autre port si `9090` est deja utilise :
+
+```powershell
+java -cp .\target\classes ma.bigdata.sales.dashboard.SalesDashboardServer 9091
+```
+
+Le resultat Spark est lu automatiquement depuis :
+
+```text
+streaming/output/sales-by-city/
+```
+
+L'interface se rafraichit toutes les 3 secondes pendant que Spark Streaming met a jour les resultats.
 
 Arreter le streaming :
 
